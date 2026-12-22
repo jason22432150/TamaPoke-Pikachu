@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TamaPoke · Precious K151 離線試玩</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f1f0e6;color:#202c2a;font:16px/1.6 system-ui,sans-serif}main{max-width:540px;margin:auto;padding:1rem 1.2rem}h1{font-size:clamp(25px,6vw,36px);margin:0;letter-spacing:-.04em}small{color:#43594c}header p{margin:0}.device{background:#29433d;border:7px solid #253932;border-radius:18px;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;margin:1rem 0;box-shadow:0 4px 0 #16251f}canvas{width:75%;aspect-ratio:1;image-rendering:pixelated;background:#101914;touch-action:none;cursor:pointer}button{font:inherit;font-weight:bold;background:#294b40;color:white;border:0;border-radius:6px;padding:.35rem .85rem;margin:0 .3rem .2rem 0}button:focus-visible,summary:focus-visible{outline:3px solid #cf672e}details{margin:1rem 0;background:#fffdf3;border-radius:8px;padding:.6rem .9rem}#status{min-height:1.6em;font-size:.88rem}ul{padding-left:1.3em}footer{font-size:.78rem}a{color:#255644}</style>
+<main><header><small>STACKCHAN K151 · OFFLINE SIMULATOR</small><h1>TamaPoke Precious Edition</h1><p>用觸控或滑鼠，從一顆蛋開始冒險。</p></header><div class="device"><canvas id="screen" width="466" height="466" aria-label="遊戲觸控畫面"></canvas></div><button id="pause" disabled>暫停</button><button id="save" disabled>儲存</button><span id="status" aria-live="polite">啟動中…</span>
+<details open><summary>第一次遊玩</summary>等標題出現約一秒，點螢幕翻頁。選訓練家後，在關都的第四列選皮卡丘，再點蛋三次。往上滑看角色卡、隊伍或盒子，往下滑開設定。點語言按鈕切換到 TW。沒有完整素材的精靈用本版的原創動畫表示。</details>
+<details><summary>試玩版和實機的差別</summary>遊戲和畫面使用同一份移植程式，外框模擬 K151。瀏覽器版不連 Wi-Fi、中繼或實體玩家；不模擬真實喇叭、動作感測器和電量，也不會碰裝置或更新韌體。瀏覽器允許時，進度保存在這台裝置的這個瀏覽器；刪除網站資料或更換開啟位置可能會丟失進度。</details>
+<footer>改編自 TamaPoke（socquique）及 Precious Edition（foulusama37），MIT 程式。原有皮卡丘、雷丘圖像：PMD SpriteCollab（CC BY-NC）；寶可夢名稱及角色權利屬原權利人。第三方字體依其原授權。完整來源、驗證與其他授權見隨附文件。</footer></main>
+<script>/*WASM_MODULE*/</script>
+<script>
+(async()=>{'use strict';const canvas=document.getElementById('screen'),ctx=canvas.getContext('2d',{alpha:false}),img=ctx.createImageData(466,466),status=document.getElementById('status'),btn=document.getElementById('pause'),save=document.getElementById('save');const say=s=>status.textContent=s;
+try{const m=await TamaModule({print:()=>{}});const fs=m.FS;fs.mkdirTree('/card');let persistent=true,paused=false,syncing=false,lastSave=0;
+try{fs.mount(m.IDBFS,{},'/card');await new Promise((resolve,reject)=>fs.syncfs(true,e=>e?reject(e):resolve()));}catch{persistent=false;}
+fs.mkdirTree('/card/pe');if(!fs.analyzePath('/card/pe/ENABLE.TXT').exists)fs.writeFile('/card/pe/ENABLE.TXT','');m._pe_init(0);
+async function sync(manual=false){if(syncing)return;syncing=true;try{if(manual)m._pe_save();if(persistent){await new Promise((r,j)=>fs.syncfs(false,e=>e?j(e):r()));if(manual)say('已儲存在這個瀏覽器');}else if(manual)say('瀏覽器未提供持久儲存，關閉會遺失');}catch{say('儲存未完成，請保留本頁');}finally{syncing=false;}}
+const xy=e=>{let b=canvas.getBoundingClientRect();return [Math.max(0,Math.min(465,(e.clientX-b.left)*466/b.width|0)),Math.max(0,Math.min(465,(e.clientY-b.top)*466/b.height|0))];};
+let pointer=null;canvas.onpointerdown=e=>{if(pointer!==null)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);pointer=e.pointerId;m._pe_input(...xy(e),1);};canvas.onpointermove=e=>{if(e.pointerId===pointer)m._pe_input(...xy(e),1);};const up=e=>{if(e.pointerId===pointer){pointer=null;m._pe_input(...xy(e),0);}};canvas.onpointerup=canvas.onpointercancel=up;
+save.disabled=btn.disabled=false;save.onclick=()=>sync(true);btn.onclick=()=>{paused=!paused;btn.textContent=paused?'繼續':'暫停';if(paused)m._pe_input(0,0,0);};
+say(persistent?'離線試玩 · 自動儲存已開啟':'本次暫存 · 關閉頁面會遺失');let last=0,carry=0;
+function frame(t){if(!last)last=t;const dt=Math.min(120,t-last);last=t;if(!paused&&!document.hidden){carry+=dt;while(carry>=16){m._pe_tick(16);carry-=16;}}
+const ptr=m._pe_frame();if(ptr){const px=m.HEAPU16,base=ptr>>>1,d=img.data;for(let i=0,k=0;i<466*466;i++,k+=4){const c=px[base+i];d[k]=((c>>11)*255/31)|0;d[k+1]=(((c>>5)&63)*255/63)|0;d[k+2]=((c&31)*255/31)|0;d[k+3]=255;}ctx.putImageData(img,0,0);}
+if(t-lastSave>10000){lastSave=t;sync();}requestAnimationFrame(frame);}requestAnimationFrame(frame);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sync(true);});
+}catch(e){say('無法開啟試玩版，請使用支援 WebAssembly 的現代瀏覽器。');console.error(e);}})();
+</script></html>

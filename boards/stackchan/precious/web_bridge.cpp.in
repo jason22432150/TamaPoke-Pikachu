@@ -1,0 +1,30 @@
+#include <Arduino.h>
+#include <Arduino_GFX_Library.h>
+#include <FS.h>
+#include <TouchDrvCSTXXX.hpp>
+#include "pet.h"
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+extern Pet pet;
+void setup();void loop();
+static Arduino_Canvas* frame=nullptr;
+void simOnFlush(Arduino_Canvas*c){frame=c;}
+extern "C"{
+void pe_init(const char* path){mockSdRoot(path?path:"/card");mockSetMillis(0);setup();}
+void pe_tick(int elapsed){if(elapsed<1 || elapsed>250)return;for(int n=0;n<elapsed;n+=16){mockAdvanceMillis(16);mockTouchTick();loop();}}
+void pe_input(int x,int y,int d){mockTouchSet(x,y,d);}
+uintptr_t pe_frame(){return frame?reinterpret_cast<uintptr_t>(frame->getFramebuffer()):0;}
+void pe_save(){pet.saveNow();}
+}
+#ifndef __EMSCRIPTEN__
+#include <cassert>
+int main(int argc,char**argv){assert(argc==2);namespace fs=std::filesystem;auto card=fs::path(argv[1]);
+ fs::create_directories(card/"pe");std::ofstream(card/"pe/ENABLE.TXT");
+ pe_init(argv[1]);for(int i=0;i<14;i++)pe_tick(100);assert(pe_frame());
+ auto tap=[](int x,int y){pe_input(x,y,1);pe_tick(128);pe_input(x,y,0);pe_tick(192);};
+ for(int i=0;i<6;i++)tap(233,233);tap(142,356);assert(pet.awaitingStarter());
+ tap(210,323);assert(!pet.awaitingStarter());for(int i=0;i<3;i++)tap(235,230);
+ assert(pet.speciesId==25);pe_save();assert(frame);frame->savePPM((card/"Pikachu.ppm").string().c_str());
+}
+#endif

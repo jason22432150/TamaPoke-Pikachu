@@ -25,6 +25,28 @@ def portable_icons(s):
         for y in range(h):
             for x in range(w):
                 v=255 if x in (0,w-1) or y in (0,h-1) else 0 if x in (1,w-2) or y in (1,h-2) else 2 if ((x*8//w) in (2,4,6) and (y*8//h) in (3,4) and (x*8//w)//2<=1+k%3) else 1
+                if name in {'ART_OAK','ART_GIRL','ART_BOY'}:
+                    u=x*30//w;z=y*42//h
+                    # Original flat-paper portrait: face, fringe/hat, collar, hands and boots.
+                    face=((u-15)/7)**2+((z-11)/7)**2<=1
+                    v=255
+                    if 32<=z<=39 and (7<=u<=13 or 17<=u<=23):v=0
+                    if 38<=z<41 and (4<=u<=13 or 17<=u<=25):v=0
+                    if 17<=z<=33 and abs(u-15)<=6+(z-16)//4:v=2 if name=='ART_OAK' else 1
+                    if 21<=z<=30 and abs(u-15) in (9,10,11):v=1 if z<28 else 2
+                    if face:v=2
+                    if 5<=z<=9 and abs(u-15)<=(z-3)*2:v=0
+                    if name=='ART_BOY' and 6<=z<=8 and 6<=u<=23:v=1
+                    if name=='ART_GIRL' and 9<=z<=17 and u in (7,8,22,23):v=0
+                    if z==11 and u in (12,18):v=0
+                    if z==14 and 14<=u<=16:v=0
+                    if 17<=z<=21 and abs(u-15)<=21-z:v=1 if name=='ART_OAK' else 2
+                    if name=='ART_OAK' and 22<=z<=31 and u==15:v=0
+                elif name=='ART_EGG' or name.startswith('ART_CRACK'):
+                    u=x/w;z=y/h; inside=((u-.5)/(.27+.15*z))**2+((z-.52)/.47)**2
+                    v=255 if inside>1 else 0 if inside>.87 else 2
+                    if v==2 and ((u-.36)**2+(z-.47)**2<.005 or (u-.63)**2+(z-.75)**2<.004):v=1
+                    if v!=255 and name!='ART_EGG' and .25<=u<.33+.11*int(name[-1]) and abs(z-(.4+abs((u*5)%1-.5)*.25))<.025:v=0
                 if v==last and data[-2]<255:data[-2]+=1
                 else:data.extend((1,v));last=v
         return 'static const uint16_t '+name+'_P[]={0x1082,'+str(col)+',0xffff};\nstatic const uint8_t '+name+'_D[]={'+','.join(map(str,data))+'};\nstatic const Art '+name+'={'+f'{w},{h},{name}_P,{name}_D,sizeof({name}_D)'+'};'
@@ -90,6 +112,8 @@ static void updateAmplifierPower(){if(!gOn || gSleeping)M5.Speaker.stop(0);}
   else if(data)memcpy(blob,data,size); else if(f.read(blob,size)!=size){unload();return false;}
   f.close(); if(memcmp(blob,"TPK2",4)){unload();return false;}
 ''')
+            s=s.replace('if (!loaded || dex < 1 || dex > count) return nullptr;',
+                        'if(dex<1||dex>1025)return nullptr; if(!loaded || dex>count)return peCreature::thumb(dex);')
         if raw in {'art.h','mina_art.h'}:s=portable_icons(s)
         if raw in {'dex_text.h','dex_text_l.h'}:
             # Original compact factual dex entries, rather than distributing official flavour text.

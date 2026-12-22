@@ -64,3 +64,26 @@ jobs:
           name: K151-Precious-v1.63-app-NOT-FOR-FLASH
           path: precious-output/
           if-no-files-found: error
+
+      - uses: actions/checkout@v4
+        with:
+          repository: emscripten-core/emsdk
+          ref: 4.0.20
+          path: .deps/emsdk
+          persist-credentials: false
+      - name: Build the same game as an offline, no-device preview
+        run: |
+          .deps/emsdk/emsdk install 4.0.20
+          .deps/emsdk/emsdk activate 4.0.20
+          source .deps/emsdk/emsdk_env.sh
+          mkdir preview
+          python3 boards/stackchan/precious/build_preview.py .deps/precious .deps/u8g2 "$(arduino-cli config get directories.user)/libraries/U8g2" preview/TamaPoke-Precious-K151.html
+          cp boards/stackchan/precious/FEATURES.md THIRD_PARTY_NOTICES.md .deps/precious/LICENSE .deps/precious/CREDITS.md preview/
+          python3 -m pip install playwright==1.58.0
+          CHROME_BIN=$(which google-chrome) python3 boards/stackchan/precious/test_browser.py preview/TamaPoke-Precious-K151.html preview/screens
+          (cd preview && sha256sum TamaPoke-Precious-K151.html > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: K151-Precious-play-offline-in-browser
+          path: preview/
+          if-no-files-found: error
