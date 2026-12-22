@@ -14,6 +14,13 @@ if output.exists():sys.exit('Output already exists; protect your copy')
 with tempfile.TemporaryDirectory() as tmp:
     game=Path(tmp)/'TamaPoke';run(sys.executable,ROOT/'tools/stage_precious.py',up,game)
     shim=prepare(up,game);desktop=game/'desktop'
+    gfx=shim/'gfx.cpp'; g=gfx.read_text()
+    for before, after in [
+      ('void Arduino_Canvas::cierraRun() {', 'extern void peNoteRun(int,int,const std::string&,bool);\nvoid Arduino_Canvas::cierraRun() {\n  if(!_run.empty()) peNoteRun(_runX,_runY,_run,_u8!=nullptr);'),
+      ('  _frames++;\n  simOnFlush(this);','  cierraRun();\n  _frames++;\n  simOnFlush(this);')]:
+        assert g.count(before)==1;g=g.replace(before,after)
+    gfx.write_text(g)
+    (game/'pe_text_tables.h').write_text('\n'.join('static const uint16_t '+enc+'[128]={'+','.join(str(ord(bytes([i]).decode(enc))) for i in range(128,256))+'};' for enc in ['cp437','cp866']))
     shutil.copytree(up/'desktop/tools',desktop/'tools')
     run(sys.executable,ROOT/'tools/generate_zh_tw_font.py','--u8g2',a.font_src.resolve(),'--out',game/'tpk_zh_tw_font.h')
     # Literal bytes of the exact two fonts the native version renders.
@@ -44,6 +51,6 @@ inline LogicalPoint preciousTouch(){static TouchDrvCST92xx t; int16_t x=0,y=0;bo
     if a.native_test:
         run('c++',*flags,*sources,'-x','c++',PORT/'web_bridge.cpp.in','-o',output)
     else:
-        run('em++',*flags,*sources,'-x','c++',PORT/'web_bridge.cpp.in','-lidbfs.js','-sALLOW_MEMORY_GROWTH','-sINITIAL_MEMORY=67108864','-sSINGLE_FILE','-sFORCE_FILESYSTEM','-sENVIRONMENT=web','-sMODULARIZE','-sEXPORT_NAME=TamaModule','-sEXPORTED_FUNCTIONS=["_pe_init","_pe_tick","_pe_input","_pe_frame","_pe_save"]','-sEXPORTED_RUNTIME_METHODS=["FS","IDBFS","HEAPU16"]','-o',desktop/'web.js')
+        run('em++',*flags,*sources,'-x','c++',PORT/'web_bridge.cpp.in','-lidbfs.js','-sALLOW_MEMORY_GROWTH','-sINITIAL_MEMORY=67108864','-sSINGLE_FILE','-sFORCE_FILESYSTEM','-sENVIRONMENT=web','-sMODULARIZE','-sEXPORT_NAME=TamaModule','-sEXPORTED_FUNCTIONS=["_pe_init","_pe_tick","_pe_input","_pe_frame","_pe_save","_pe_reading","_pe_reading_version"]','-sEXPORTED_RUNTIME_METHODS=["FS","IDBFS","HEAPU16","UTF8ToString"]','-o',desktop/'web.js')
         script=(desktop/'web.js').read_text()
         output.write_text((PORT/'preview.html.in').read_text().replace('/*WASM_MODULE*/',script.replace('</script','<\\/script')))

@@ -6,11 +6,46 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <vector>
+#include <string>
+#include <algorithm>
+#include "i18n.h"
+#include "pe_text_tables.h"
+extern uint8_t redeTela;
+extern bool kbOpen,trocaOpen;
+struct TextRun {int x,y;std::string s;};
+static std::vector<TextRun> runs;
+static std::string reading;
+static uint32_t version=0;
+static bool privateScreen(){return redeTela||kbOpen||trocaOpen;}
+static void appendUtf(std::string& out,unsigned u){
+ if(u<128){out+=char(u);return;}if(u<2048){out+=char(192|(u>>6));out+=char(128|(u&63));return;}
+ out+=char(224|(u>>12));out+=char(128|((u>>6)&63));out+=char(128|(u&63));
+}
+// Current-frame drawn labels only; never capture keyboard/network/link screens.
+void peNoteRun(int x,int y,const std::string& raw,bool utf){
+ if(privateScreen()||x<0||x>=466||y<0||y>=466||raw.size()>256||runs.size()>=80)return;
+ std::string s;for(unsigned char c:raw){if(c<32||c==127)continue;if(utf||c<128)s+=char(c);
+ else appendUtf(s,(LANG_IS_CP866(gLang)?cp866:cp437)[c-128]);}
+ const auto a=s.find_first_not_of(" ");if(a==s.npos)return;s=s.substr(a,s.find_last_not_of(" ")-a+1);
+ for(const auto&r:runs)if(r.s==s&&std::abs(r.x-x)<=5&&std::abs(r.y-y)<=5)return;
+ runs.push_back({x,y,s});
+}
+static void endText(){
+ std::string s;
+ if(!privateScreen()){
+ std::stable_sort(runs.begin(),runs.end(),[](const TextRun&a,const TextRun&b){return a.y/6==b.y/6?a.x<b.x:a.y/6<b.y/6;});
+ int prev=-100;
+ for(const auto&r:runs){if(s.size()+r.s.size()>4090)break;if(!s.empty())s+=std::abs(r.y-prev)<7?"  ·  ":"\n";s+=r.s;prev=r.y;}}
+ runs.clear();if(s!=reading){reading.swap(s);++version;}
+}
 extern Pet pet;
 void setup();void loop();
 static Arduino_Canvas* frame=nullptr;
-void simOnFlush(Arduino_Canvas*c){frame=c;}
+void simOnFlush(Arduino_Canvas*c){frame=c;endText();}
 extern "C"{
+const char* pe_reading(){return reading.c_str();}
+uint32_t pe_reading_version(){return version;}
 void pe_init(const char* path){mockSdRoot(path?path:"/card");mockSetMillis(0);setup();}
 void pe_tick(int elapsed){if(elapsed<1 || elapsed>250)return;for(int n=0;n<elapsed;n+=16){mockAdvanceMillis(16);mockTouchTick();loop();}}
 void pe_input(int x,int y,int d){mockTouchSet(x,y,d);}
