@@ -7,3 +7,12 @@
 ## 建置和驗收
 使用本 repo boards/stackchan/versions.env 的工具與依賴，套用原有 M5GFX、開機追蹤 patch，另外準備 Precious 上游 tag v1.63-leva96 (9424e319a36f1b2130272e00dd653dc938b72804) 的乾淨 checkout。執行 bash tools/build_k151_precious.sh /path/to/Precious new-output。檢查 SHA256SUMS、BUILD.txt、檔案大小不超過既有 0x4f0000 分割。CI 只建立 app 候選，不附原廠資料、bootloader、分割表、或強刷工具。
 **本新映像未獲硬體核准，不可直接刷。** 請勿使用上游 Waveshare 的 .bin、網頁刷機、OTA 或手動寫入位址；即使有舊版允許安裝的記錄也不適用。實機驗收需對此 exact commit/binary 作專案既有獨立安全審查，再由擁有者另外授權監督進行。開機→觸控選初始夥伴→三次點蛋→碰草叢→對戰→重開讀檔→雙機交換/對戰，均須獨立填寫實測結果，不以 CI 取代。
+
+### 不另下載素材也能玩
+沒有素材卡包時，皮卡丘、雷丘用這個專案既有並署名的動畫，其他寶可夢和特殊型態顯示這個移植版自行繪製的幾何小生物（不是官方圖鑑原畫）。有待機、走路、吃東西和出招等動作；圖鑑描述用編號、名稱與六種能力值代替原作圖鑑文案。選單保留原版已翻譯的繁中詞條與關都 151 個繁中名稱。在設定切換語言到 **TW**；本版新增、尚無繁中翻譯的內容會顯示英文。不影響上游九個原有語言。
+
+### 建置前的測試
+在 repo 根目錄執行：
+1. `python3 boards/stackchan/precious/test_stage.py /path/to/Precious`：比對韌體來源版本、移植檔案和原廠分割配置。
+2. `python3 boards/stackchan/precious/test_host.py /path/to/Precious`：在臨時資料夾開局、孵化、還原、載入戰鬥動畫和形態。完全不會碰實體 SD。
+3. 完整交叉編譯還需既有的 U8g2 字型原始碼 checkout（`boards/stackchan/versions.env` 中的 `U8G2_FONT_COMMIT`）。設置 `U8G2_SOURCE_DIR` 指向該 checkout，或直接使用分支的「K151 Precious Edition」CI；CI 自行取得鎖定版本。

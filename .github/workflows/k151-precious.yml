@@ -24,7 +24,18 @@ jobs:
           sparse-checkout-cone-mode: true
           persist-credentials: false
       - run: python3 boards/stackchan/precious/test_stage.py .deps/precious
+      - run: python3 boards/stackchan/precious/test_host.py .deps/precious
       - run: make -C TamaPoke/test run
+      - uses: actions/checkout@v4
+        with:
+          repository: olikraus/u8g2
+          ref: 46b7f48bcb7bde787d214352873fba9baeccfb71
+          path: .deps/u8g2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/font/bdfconv/
+            /tools/font/bdf/unifont.bdf
+          persist-credentials: false
       - uses: arduino/setup-arduino-cli@v2
       - name: Install pinned dependencies
         run: |

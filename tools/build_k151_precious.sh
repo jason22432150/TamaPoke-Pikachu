@@ -5,6 +5,7 @@ if [ "$#" -ne 2 ] || [ -e "$2" ]; then echo "Usage: $0 PINNED_PRECIOUS_GIT_DIR N
 src=$(cd "$1" && pwd); mkdir "$2"; out=$(cd "$2" && pwd)
 stage=$(mktemp -d); trap 'rm -rf "$stage"' EXIT
 python3 "$ROOT/tools/stage_precious.py" "$src" "$stage/TamaPoke" --relay "${K151_TLS_RELAY:-}"
+python3 "$ROOT/tools/generate_zh_tw_font.py" --u8g2 "${U8G2_SOURCE_DIR:-$ROOT/.deps/u8g2}" --out "$stage/TamaPoke/tpk_zh_tw_font.h"
 python3 "$ROOT/tools/check_stackchan_partitions.py"
 libs="$(arduino-cli config get directories.user)/libraries"
 python3 "$ROOT/tools/patch_stackchan_m5gfx.py" "$libs/M5GFX" --check

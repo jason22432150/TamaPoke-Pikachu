@@ -2,6 +2,7 @@
 #include <SD.h>
 #include <cctype>
 #include <cstdio>
+#include <initializer_list>
 // The K151 has only 16 KiB of factory NVS. All gameplay records belong on
 // the owner's explicitly enabled removable card, never in legacy namespaces.
 static bool paths(const char*k,char(&p)[40],char(&old)[44],char(&tmp)[44]){
@@ -10,7 +11,15 @@ static bool paths(const char*k,char(&p)[40],char(&old)[44],char(&tmp)[44]){
  snprintf(p,sizeof p,"/pe/kv/%s",k);snprintf(old,sizeof old,"%s.b",p);snprintf(tmp,sizeof tmp,"%s.t",p);return true;
 }
 static File openValue(const char*k){char p[40],b[44],t[44];if(!paths(k,p,b,t))return File();auto f=SD.open(p,FILE_READ);return f?f:SD.open(b,FILE_READ);}
-bool peOpenStore(){return SD.exists("/pe/kv") || SD.mkdir("/pe/kv");}
+bool peOpenStore(){
+ // A missing/corrupt marker is not permission to start a fresh save over an old one.
+ if(SD.exists("/pe/save") || SD.exists("/pe/boxes") || SD.exists("/pe/troca")){
+  auto f=openValue("init");uint8_t init=0;
+  if(!f || f.size()!=1 || f.read(&init,1)!=1 || init!=1)return false;
+ }
+ if(!SD.exists("/pe/kv") && !SD.mkdir("/pe/kv"))return false;
+ auto dir=SD.open("/pe/kv");return dir && dir.isDirectory();
+}
 size_t PePrefs::getBytesLength(const char*k){if(!opened)return 0;auto f=openValue(k);return f?f.size():0;}
 size_t PePrefs::getBytes(const char*k,void*v,size_t n){if(!opened||!v)return 0;auto f=openValue(k);if(!f||f.size()>n)return 0;return f.read((uint8_t*)v,f.size());}
 size_t PePrefs::putBytes(const char*k,const void*v,size_t n){

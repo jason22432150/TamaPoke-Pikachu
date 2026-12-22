@@ -75,15 +75,19 @@ static void updateAmplifierPower(){if(!gOn || gSleeping)M5.Speaker.stop(0);}
         if raw in {'pet.h','i18n.cpp','TamaPoke.ino'}:
             s=s.replace('#include <Preferences.h>','#include "pe_prefs.h"').replace('Preferences ', 'PePrefs ').replace('begin("tamapoke",','begin("pe-k151",')
         if raw=='sdmon.cpp':
-            s=s.replace('#include <SD_MMC.h>','#include <SD.h>\n#include "embedded_mon.h"\n#define SD_MMC SD')
+            s=s.replace('#include <SD_MMC.h>','#include <SD.h>\n#include "embedded_mon.h"\n#include "pe_creature.h"\n#define SD_MMC SD')
             s=transition(s,'bool sdBegin() {','bool sdBegin() { sdReady=SD.cardType()!=CARD_NONE; return sdReady; }')
             s=transition(s,'bool sdSerialCommand(const String &line) {','bool sdSerialCommand(const String &) {return false;}')
             s=s.replace('  if (!sdUsable()) return false;\n  if (extra < 0', '  if (extra < 0')
             s=cut(s,'  if (!f) return false;\n\n  uint32_t size = f.size();','  uint8_t nActs = blob[4];','''  uint32_t size=f?f.size():0; const uint8_t *data=nullptr;
   if (!f && !rota && extra<0 && (dexNum==25 || dexNum==26)) data=embeddedMonData(dexNum,shiny,size);
-  if (size<7 || size>3UL*1024*1024 || (!f && !data)) return false;
+  bool generic=!f && !data && !rota && (pref=='p' || pref=='m' || pref=='v');
+  if(generic)size=peCreature::Bytes;
+  if (size<7 || size>3UL*1024*1024 || (!f && !data && !generic)) return false;
   blob=(uint8_t*)ps_malloc(size); if(!blob)return false;
-  if(data)memcpy(blob,data,size); else if(f.read(blob,size)!=size){unload();return false;}
+  if(generic){unsigned id=extra<0?(unsigned)dexNum:1026U+(unsigned)extra+(pref=='m'?512U:0U);
+    if(!peCreature::draw(blob,size,id,shiny)){unload();return false;}}
+  else if(data)memcpy(blob,data,size); else if(f.read(blob,size)!=size){unload();return false;}
   f.close(); if(memcmp(blob,"TPK2",4)){unload();return false;}
 ''')
         if raw in {'art.h','mina_art.h'}:s=portable_icons(s)
@@ -100,6 +104,10 @@ static void updateAmplifierPower(){if(!gOn || gSleeping)M5.Speaker.stop(0);}
   redeBotao(RD_OK_X,RD_OK_Y,RD_OK_W,RD_OK_H,UI_WHITE,UI_INK,"<");
 }''')
         (out/raw).write_text(s,encoding='utf8')
+    import sys
+    sys.dont_write_bytecode=True
+    sys.path.insert(0,str(PORT)); from locale_port import update as update_locale
+    update_locale(ROOT,out)
     hal=ROOT/'boards/stackchan/hal'
     for name in ['board_hal.h','stackchan_hal.h','efuse_policy.h','nvs_guard.cpp','nvs_guard.h','boot_trace.h','boot_trace.cpp']:shutil.copy(hal/name,out)
     for name in ['embedded_mon.cpp','embedded_mon.h','batcurve.h']:shutil.copy(ROOT/'TamaPoke'/name,out)
