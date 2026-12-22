@@ -16,6 +16,7 @@ with tempfile.TemporaryDirectory() as tmp:
     shim=prepare(up,game);desktop=game/'desktop'
     gfx=shim/'gfx.cpp'; g=gfx.read_text()
     for before, after in [
+      ('void Arduino_Canvas::fillScreen(uint16_t c) {','extern void peClearReading();\nvoid Arduino_Canvas::fillScreen(uint16_t c) {\n cierraRun();peClearReading();'),
       ('void Arduino_Canvas::cierraRun() {', 'extern void peNoteRun(int,int,const std::string&,bool);\nvoid Arduino_Canvas::cierraRun() {\n  if(!_run.empty()) peNoteRun(_runX,_runY,_run,_u8!=nullptr);'),
       ('  _frames++;\n  simOnFlush(this);','  cierraRun();\n  _frames++;\n  simOnFlush(this);')]:
         assert g.count(before)==1;g=g.replace(before,after)

@@ -102,6 +102,8 @@ static void updateAmplifierPower(){if(!gOn || gSleeping)M5.Speaker.stop(0);}
     update_locale(ROOT,out)
     from ui_text_port import apply as apply_readability
     apply_readability(out)
+    from landscape_port import apply as apply_landscape
+    apply_landscape(out)
     hal=ROOT/'boards/stackchan/hal'
     for name in ['board_hal.h','stackchan_hal.h','efuse_policy.h','nvs_guard.cpp','nvs_guard.h','boot_trace.h','boot_trace.cpp']:shutil.copy(hal/name,out)
     for name in ['embedded_mon.cpp','embedded_mon.h','batcurve.h']:shutil.copy(ROOT/'TamaPoke'/name,out)

@@ -30,6 +30,6 @@ validate_esp_image(contents)
 print("Verified ESP32-S3 image and all seven original partition entries.")
 CHECK
 cp "$srcbin" "$out/K151-Precious-1.63-app-NOT-FOR-FLASH.bin"
-cp "$ROOT/boards/stackchan/precious/README.md" "$ROOT/THIRD_PARTY_NOTICES.md" "$stage"/TamaPoke/PRECIOUS-* "$out/"
+cp "$ROOT/boards/stackchan/precious/README.md" "$ROOT/boards/stackchan/precious/UNIFONT-OFL.txt" "$ROOT/THIRD_PARTY_NOTICES.md" "$stage"/TamaPoke/PRECIOUS-* "$out/"
 printf 'K151=%s\nPrecious=%s\nslot_bytes=%s\nimage_bytes=%s\n' "$(git -C "$ROOT" rev-parse HEAD)" "$(git -C "$src" rev-parse HEAD)" "$((0x4f0000))" "$(wc -c < "$srcbin")" > "$out/BUILD.txt"
 (cd "$out" && sha256sum ./* > SHA256SUMS && sha256sum -c SHA256SUMS)

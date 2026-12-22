@@ -1,6 +1,7 @@
 #pragma once
 #include <Arduino_GFX_Library.h>
 #include "stackchan_hal.h"
+#include "pe_landscape.h"
 #include "nvs_guard.h"
 #include "boot_trace.h"
 #include <SD.h>
@@ -10,7 +11,7 @@
 // Never return a physical 240px buffer to a 466px-stride caller.
 class PreciousCanvas final: public Arduino_GFX {
     uint16_t* frame=nullptr;
-    uint16_t xs[VIEW_SIZE]{}, strip[VIEW_SIZE*4]{};
+    uint16_t xs[VIEW_SIZE]{}, strip[peWide::Width*4]{};
 public:
     PreciousCanvas():Arduino_GFX(GAME_SIZE,GAME_SIZE){}
     bool begin(int32_t = GFX_NOT_DEFINED) override {
@@ -33,9 +34,10 @@ public:
     void flush(bool=false) override {
         if(!frame)return;
         bool swap=M5.Display.getSwapBytes(); M5.Display.setSwapBytes(true);M5.Display.startWrite();
-        for(int y=0;y<VIEW_SIZE;y+=4){
-            for(int i=0;i<4;++i)scaleGameRow(frame,strip+i*VIEW_SIZE,y+i,xs);
-            M5.Display.pushImage(VIEW_X,y,VIEW_SIZE,4,strip);
+        const auto view=peView();
+        for(int y=0;y<peWide::Height;y+=4){
+            for(int i=0;i<4;++i)peWide::row(frame,strip+i*peWide::Width,y+i,xs,view);
+            M5.Display.pushImage(0,y,peWide::Width,4,strip);
         }
         M5.Display.endWrite(); M5.Display.setSwapBytes(swap);
     }

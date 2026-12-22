@@ -23,4 +23,4 @@ bool preciousBoardStart(PreciousCanvas& disp){
     lcd.fillScreen(0);setenv("TZ","UTC0",1);tzset();return true;
 }
 void preciousBoardUpdate(){board.update();}
-LogicalPoint preciousTouch(){return toLogical(board.touch());}
+LogicalPoint preciousTouch(){return peWide::touch(board.touch());}

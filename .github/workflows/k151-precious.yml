@@ -23,6 +23,8 @@ jobs:
             desktop
           sparse-checkout-cone-mode: true
           persist-credentials: false
+      - name: Verify full 320x240 display and physical touch geometry
+        run: c++ -std=c++17 -O2 -Iboards/stackchan/hal -Iboards/stackchan/precious -x c++ boards/stackchan/precious/test_landscape.cpp.in -o /tmp/test-landscape && /tmp/test-landscape
       - run: python3 boards/stackchan/precious/test_icon_art.py .deps/precious
       - run: python3 boards/stackchan/precious/test_stage.py .deps/precious
       - run: python3 boards/stackchan/precious/test_host.py .deps/precious
@@ -79,7 +81,7 @@ jobs:
           source .deps/emsdk/emsdk_env.sh
           mkdir preview
           python3 boards/stackchan/precious/build_preview.py .deps/precious .deps/u8g2 "$(arduino-cli config get directories.user)/libraries/U8g2" preview/TamaPoke-Precious-K151.html
-          cp boards/stackchan/precious/FEATURES.md THIRD_PARTY_NOTICES.md .deps/precious/LICENSE .deps/precious/CREDITS.md preview/
+          cp boards/stackchan/precious/FEATURES.md boards/stackchan/precious/UNIFONT-OFL.txt THIRD_PARTY_NOTICES.md .deps/precious/LICENSE .deps/precious/CREDITS.md preview/
           python3 -m pip install playwright==1.58.0
           CHROME_BIN=$(which google-chrome) python3 boards/stackchan/precious/test_browser.py preview/TamaPoke-Precious-K151.html preview/screens
           CHROME_BIN=$(which google-chrome) python3 boards/stackchan/precious/test_readability.py preview/TamaPoke-Precious-K151.html preview/screens/readability

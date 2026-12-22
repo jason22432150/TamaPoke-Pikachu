@@ -1,0 +1,22 @@
+#include "pe_landscape.h"
+#include <array>
+#include <cassert>
+#include <vector>
+int main(){
+ std::vector<uint16_t> src(466*466);for(unsigned i=0;i<src.size();i++)src[i]=uint16_t(i);
+ uint16_t xmap[240];for(int x=0;x<240;x++)xmap[x]=logicalAxis(x);
+ for(int s=0;s<=PE_DIALOG;s++)for(int tw=0;tw<2;tw++){
+  PeView v{static_cast<PeScene>(s),bool(tw),33,75,47};
+  std::array<uint16_t,322> row{};for(int y=0;y<240;y++){
+   row.front()=0x1234;row.back()=0xabcd;peWide::row(src.data(),row.data()+1,y,xmap,v);
+   assert(row.front()==0x1234&&row.back()==0xabcd);
+   for(int x=0;x<320;x++){auto pt=peWide::touch({int16_t(x),int16_t(y),true});assert(pt.valid);
+     if(x<240){assert(pt.x==logicalAxis(x)&&pt.y==logicalAxis(y));assert(row[1+x]==src[pt.y*466+pt.x]);}
+     else {assert(pt.x==466&&pt.y==y);assert(row[1+x]!=0);}
+   }
+  }
+ }
+ for(auto p:{TouchPoint{-1,0,true},TouchPoint{320,0,true},TouchPoint{0,-1,true},TouchPoint{0,240,true},TouchPoint{0,0,false}})assert(!peWide::touch(p).valid);
+ assert(peSlot(48)<0&&peSlot(49)==0&&peSlot(80)==0&&peSlot(81)<0);
+ assert(peSlot(87)==1&&peSlot(125)==2&&peSlot(200)<0);
+}

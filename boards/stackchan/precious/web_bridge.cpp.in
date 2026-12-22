@@ -3,6 +3,7 @@
 #include <FS.h>
 #include <TouchDrvCSTXXX.hpp>
 #include "pet.h"
+#include "pe_landscape.h"
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -31,25 +32,32 @@ void peNoteRun(int x,int y,const std::string& raw,bool utf){
  for(const auto&r:runs)if(r.s==s&&std::abs(r.x-x)<=5&&std::abs(r.y-y)<=5)return;
  runs.push_back({x,y,s});
 }
+void peClearReading(){runs.clear();}
 static void endText(){
  std::string s;
  if(!privateScreen()){
  std::stable_sort(runs.begin(),runs.end(),[](const TextRun&a,const TextRun&b){return a.y/6==b.y/6?a.x<b.x:a.y/6<b.y/6;});
+ const auto v=peView();s="[";s+=peWide::label(peWide::titles[v.scene],v.tw);s+="]";
  int prev=-100;
- for(const auto&r:runs){if(s.size()+r.s.size()>4090)break;if(!s.empty())s+=std::abs(r.y-prev)<7?"  ·  ":"\n";s+=r.s;prev=r.y;}}
+ for(const auto&r:runs){if(s.size()+r.s.size()>4090)break;if(!s.empty())s+=std::abs(r.y-prev)<7?"  ·  ":"\n";s+=r.s;prev=r.y;}
+ bool first=true;for(int i=0;i<3;i++){int op=peWide::action(v.scene,i);if(!op)continue;
+ s+=first?(v.tw?"\n側欄：":"\nToolbar: "):"  ·  ";s+=peWide::label(peWide::labels[op],v.tw);first=false;}}
  runs.clear();if(s!=reading){reading.swap(s);++version;}
 }
 extern Pet pet;
 void setup();void loop();
 static Arduino_Canvas* frame=nullptr;
-void simOnFlush(Arduino_Canvas*c){frame=c;endText();}
+static uint16_t screen[peWide::Width*peWide::Height],xmap[240];
+void simOnFlush(Arduino_Canvas*c){frame=c;const PeView v=peView();for(int x=0;x<240;x++)xmap[x]=logicalAxis(x);
+ for(int y=0;y<240;y++)peWide::row(c->getFramebuffer(),screen+y*320,y,xmap,v);
+ endText();}
 extern "C"{
 const char* pe_reading(){return reading.c_str();}
 uint32_t pe_reading_version(){return version;}
 void pe_init(const char* path){mockSdRoot(path?path:"/card");mockSetMillis(0);setup();}
 void pe_tick(int elapsed){if(elapsed<1 || elapsed>250)return;for(int n=0;n<elapsed;n+=16){mockAdvanceMillis(16);mockTouchTick();loop();}}
-void pe_input(int x,int y,int d){mockTouchSet(x,y,d);}
-uintptr_t pe_frame(){return frame?reinterpret_cast<uintptr_t>(frame->getFramebuffer()):0;}
+void pe_input(int x,int y,int d){auto t=peWide::touch({(int16_t)x,(int16_t)y,(bool)d});mockTouchSet(t.x,t.y,t.valid);}
+uintptr_t pe_frame(){return frame?reinterpret_cast<uintptr_t>(screen):0;}
 void pe_save(){pet.saveNow();}
 }
 #ifndef __EMSCRIPTEN__
@@ -57,7 +65,7 @@ void pe_save(){pet.saveNow();}
 int main(int argc,char**argv){assert(argc==2);namespace fs=std::filesystem;auto card=fs::path(argv[1]);
  fs::create_directories(card/"pe");std::ofstream(card/"pe/ENABLE.TXT");
  pe_init(argv[1]);for(int i=0;i<14;i++)pe_tick(100);assert(pe_frame());
- auto tap=[](int x,int y){pe_input(x,y,1);pe_tick(128);pe_input(x,y,0);pe_tick(192);};
+ auto tap=[](int x,int y){pe_input((x*239+232)/465,(y*239+232)/465,1);pe_tick(128);pe_input((x*239+232)/465,(y*239+232)/465,0);pe_tick(192);};
  for(int i=0;i<6;i++)tap(233,233);tap(142,356);assert(pet.awaitingStarter());
  tap(210,323);assert(!pet.awaitingStarter());for(int i=0;i<3;i++)tap(235,230);
  assert(pet.speciesId==25);pe_save();assert(frame);frame->savePPM((card/"Pikachu.ppm").string().c_str());
