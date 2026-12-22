@@ -23,6 +23,7 @@ jobs:
             desktop
           sparse-checkout-cone-mode: true
           persist-credentials: false
+      - run: python3 boards/stackchan/precious/test_icon_art.py .deps/precious
       - run: python3 boards/stackchan/precious/test_stage.py .deps/precious
       - run: python3 boards/stackchan/precious/test_host.py .deps/precious
       - run: make -C TamaPoke/test run

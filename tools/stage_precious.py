@@ -14,43 +14,11 @@ def transition(s, signature, new):
     """Substitute one entire routine delimited by a closing brace in column zero."""
     p=s.index(signature)
     return s[:p]+new+s[s.index('\n}',p)+2:]
-def portable_icons(s):
-    """Retain record shapes, item map, frame selectors; generate entirely new glyphs."""
-    s=re.sub(r'static const uint(?:16|8)_t (?:ART|MN)_\w+_(?:RLE|PAL)\[\]\s*=\s*\{[^}]*\};','',s)
-    def glyph(m):
-        name,w,h=m.group(1),int(m.group(2)),int(m.group(3))
-        # Unique palette and pip count per item; opaque framed tile is visible on any ground.
-        k=sum((i+7)*ord(c) for i,c in enumerate(name))
-        col=0x2104|((k*13)&0xbdb7); data=[];last=-1
-        for y in range(h):
-            for x in range(w):
-                v=255 if x in (0,w-1) or y in (0,h-1) else 0 if x in (1,w-2) or y in (1,h-2) else 2 if ((x*8//w) in (2,4,6) and (y*8//h) in (3,4) and (x*8//w)//2<=1+k%3) else 1
-                if name in {'ART_OAK','ART_GIRL','ART_BOY'}:
-                    u=x*30//w;z=y*42//h
-                    # Original flat-paper portrait: face, fringe/hat, collar, hands and boots.
-                    face=((u-15)/7)**2+((z-11)/7)**2<=1
-                    v=255
-                    if 32<=z<=39 and (7<=u<=13 or 17<=u<=23):v=0
-                    if 38<=z<41 and (4<=u<=13 or 17<=u<=25):v=0
-                    if 17<=z<=33 and abs(u-15)<=6+(z-16)//4:v=2 if name=='ART_OAK' else 1
-                    if 21<=z<=30 and abs(u-15) in (9,10,11):v=1 if z<28 else 2
-                    if face:v=2
-                    if 5<=z<=9 and abs(u-15)<=(z-3)*2:v=0
-                    if name=='ART_BOY' and 6<=z<=8 and 6<=u<=23:v=1
-                    if name=='ART_GIRL' and 9<=z<=17 and u in (7,8,22,23):v=0
-                    if z==11 and u in (12,18):v=0
-                    if z==14 and 14<=u<=16:v=0
-                    if 17<=z<=21 and abs(u-15)<=21-z:v=1 if name=='ART_OAK' else 2
-                    if name=='ART_OAK' and 22<=z<=31 and u==15:v=0
-                elif name=='ART_EGG' or name.startswith('ART_CRACK'):
-                    u=x/w;z=y/h; inside=((u-.5)/(.27+.15*z))**2+((z-.52)/.47)**2
-                    v=255 if inside>1 else 0 if inside>.87 else 2
-                    if v==2 and ((u-.36)**2+(z-.47)**2<.005 or (u-.63)**2+(z-.75)**2<.004):v=1
-                    if v!=255 and name!='ART_EGG' and .25<=u<.33+.11*int(name[-1]) and abs(z-(.4+abs((u*5)%1-.5)*.25))<.025:v=0
-                if v==last and data[-2]<255:data[-2]+=1
-                else:data.extend((1,v));last=v
-        return 'static const uint16_t '+name+'_P[]={0x1082,'+str(col)+',0xffff};\nstatic const uint8_t '+name+'_D[]={'+','.join(map(str,data))+'};\nstatic const Art '+name+'={'+f'{w},{h},{name}_P,{name}_D,sizeof({name}_D)'+'};'
-    return re.sub(r'static const Art (\w+)\s*=\s*\{\s*(\d+)\s*,\s*(\d+)\s*,[^}]+\};',glyph,s)
+# Isolated artwork module: unknown semantic IDs fail the build rather than drawing generic tiles.
+import sys
+sys.dont_write_bytecode=True
+sys.path.insert(0,str(PORT))
+from icon_art import portable_icons
 def stage(up,out,relay):
     if git(up,'rev-parse','HEAD').decode().strip()!=PIN:raise ValueError('wrong Precious Edition revision')
     if out.exists():raise ValueError('choose a new, empty output path')

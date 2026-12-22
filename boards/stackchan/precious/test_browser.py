@@ -24,6 +24,26 @@ with sync_playwright() as pw:
     tap(215,320)
     for i in range(3):tap(233,230)
     page.wait_for_timeout(450);third=snap();assert third!=second;page.screenshot(path=str(args.screens/'02-hatched.png'))
+    # Click the care action, not a synthetic gallery. Match the pixels of the actual
+    # game canvas to all four independently defined records at their real RLE bounds.
+    from icon_art import render,rle,RGB565
+    tap(74,337)
+    snap_names=['ART_FEED_RED','ART_UI_FOOD','ART_FEED_GREEN','ART_FEED_CANDY']
+    expected=[]
+    for i,(name,w,h) in enumerate(zip(snap_names,[44,38,36,30],[44,36,34,40])):
+        g=render(name);buf=rle(g,w,h);q=0
+        for count,index in zip(buf[::2],buf[1::2]):
+            if index!=255:
+                c=RGB565[index];rgb=[((c>>11)*255)//31,(((c>>5)&63)*255)//63,((c&31)*255)//31]
+                for j in range(q,q+count):
+                    expected.append([134+i*66-w//2+j%w,317+h//2-h+j//w,*rgb])
+            q+=count
+    def food_pixels(samples):
+        return page.locator('canvas').evaluate("""(el,samples)=>{const d=el.getContext('2d').getImageData(0,0,466,466).data;return samples.filter(([x,y,r,g,b])=>{let k=4*(y*466+x);return d[k]===r&&d[k+1]===g&&d[k+2]===b}).length}""",samples)
+    match=food_pixels(expected);assert match==len(expected),(match,len(expected))
+    page.screenshot(path=str(args.screens/'03-food-menu.png'))
+    print('Food popup: all',match,'opaque pixels match the four original semantic sprites.')
+    tap(134,317)
     page.locator('#pause').click();assert page.locator('#pause').inner_text()=='繼續'
     page.locator('#save').click();page.wait_for_timeout(500)
     print('Storage:',page.locator('#status').inner_text())
