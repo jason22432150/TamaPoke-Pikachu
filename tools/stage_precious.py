@@ -49,6 +49,14 @@ def stage(up,out,relay):
             s=s.replace('  return (int16_t)regionAt(pet.region).starters[i < 3 ? i : 0];','  if (i==3 && pet.region==0) return 25;\n  return (int16_t)regionAt(pet.region).starters[i < 3 ? i : 0];')
             s=s.replace('#define STARTER_DEX_COUNT 3','#define STARTER_DEX_COUNT (pet.region==0 ? 4 : 3)').replace('#define STARTER_ROW_Y 110','#define STARTER_ROW_Y 87').replace('#define STARTER_ROW_H 70','#define STARTER_ROW_H 61')
             s=s.replace('for (int i = 0; i < 3; i++) {\n      int ry = STARTER_ROW_Y','for (int i = 0; i < STARTER_DEX_COUNT; i++) {\n      int ry = STARTER_ROW_Y').replace('for (int i = 0; i < 3; i++) {\n    int16_t d = starterDex','for (int i = 0; i < STARTER_DEX_COUNT; i++) {\n    int16_t d = starterDex')
+        if raw=='TamaPoke.ino':
+            s=transition(s,'static const char *dexDesc(int16_t dex) {','''static const char *dexDesc(int16_t dex) {
+  if (dex < 1 || dex > DEX_COUNT) return "";
+  static char label[128]; const auto& e=DEX_TBL[dex];
+  snprintf(label,sizeof(label),"#%04u %s | HP %u / Atk %u / Def %u / SpA %u / SpD %u / Spe %u",
+    (unsigned)dex,dexName(dex),e.bHp,e.bAtk,e.bDef,e.bSpA,e.bSpD,e.bSpe);
+  return label;
+}''')
         if raw=='audio.cpp':
             s=s.replace('#include <ESP_I2S.h>','#include <M5Unified.h>').replace('#include <SD_MMC.h>','#include <SD.h>\n#define SD_MMC SD').replace('#include <Preferences.h>','#include "pe_prefs.h"').replace('Preferences p;', 'PePrefs p;').replace('begin("tamapoke",','begin("pe-k151",')
             s=s.replace('static I2SClass i2s;','')
@@ -81,7 +89,7 @@ static void updateAmplifierPower(){if(!gOn || gSleeping)M5.Speaker.stop(0);}
         if raw in {'art.h','mina_art.h'}:s=portable_icons(s)
         if raw in {'dex_text.h','dex_text_l.h'}:
             # Original compact factual dex entries, rather than distributing official flavour text.
-            s=re.sub(r'(?m)^(\s*)"(?:[^"\\]|\\.)*"(,?)\s*$',lambda m:m.group(1)+'""'+m.group(2),s)
+            s="#pragma once\n// K151 uses a generated, localized factual stat card.\n"
         if raw=='troca_radio.h':s=re.sub(r'(#define RADIO_SERVIDOR )"[^"]+"',lambda m:m.group(1)+'"'+relay+'"',s)
         if raw=='troca_radio.cpp':s=s.replace('if (!radioCodigoOk(codigo)) return false;','if (!RADIO_SERVIDOR[0] || !radioCodigoOk(codigo)) return false;')
         if raw=='rede.cpp':s=s.replace('begin("rede",','begin("pe-k151-net",')

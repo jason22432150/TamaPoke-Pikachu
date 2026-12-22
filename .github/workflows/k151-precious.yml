@@ -1,7 +1,7 @@
 name: K151 Precious Edition
 on:
-  push:
-    branches: [feat/k151-precious-edition]
+  pull_request:
+    branches: [stackchan]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,8 +19,8 @@ jobs:
           ref: 9424e319a36f1b2130272e00dd653dc938b72804
           path: .deps/precious
           sparse-checkout: |
-            /test/
-            /desktop/
+            test
+            desktop
           sparse-checkout-cone-mode: true
           persist-credentials: false
       - run: python3 boards/stackchan/precious/test_stage.py .deps/precious
