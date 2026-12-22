@@ -1,0 +1,93 @@
+name: K151 Precious Edition
+on:
+  pull_request:
+    branches: [stackchan]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: k151-precious-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  port:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: foulusama37/TamaPoke
+          ref: 9424e319a36f1b2130272e00dd653dc938b72804
+          path: .deps/precious
+          sparse-checkout: |
+            test
+            desktop
+          sparse-checkout-cone-mode: true
+          persist-credentials: false
+      - name: Verify full 320x240 display and physical touch geometry
+        run: c++ -std=c++17 -O2 -Iboards/stackchan/hal -Iboards/stackchan/precious -x c++ boards/stackchan/precious/test_landscape.cpp.in -o /tmp/test-landscape && /tmp/test-landscape
+      - run: python3 boards/stackchan/precious/test_icon_art.py .deps/precious
+      - run: python3 boards/stackchan/precious/test_stage.py .deps/precious
+      - run: python3 boards/stackchan/precious/test_host.py .deps/precious
+      - run: make -C TamaPoke/test run
+      - uses: actions/checkout@v4
+        with:
+          repository: olikraus/u8g2
+          ref: 46b7f48bcb7bde787d214352873fba9baeccfb71
+          path: .deps/u8g2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/font/bdfconv/
+            /tools/font/bdf/unifont.bdf
+          persist-credentials: false
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install pinned dependencies
+        run: |
+          source boards/stackchan/versions.env
+          arduino-cli config init
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install "esp32:esp32@$ESP32_VERSION" --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli lib install --no-deps "M5GFX@$M5GFX_VERSION" "M5Unified@$M5UNIFIED_VERSION"
+          python3 tools/patch_stackchan_m5gfx.py "$(arduino-cli config get directories.user)/libraries/M5GFX"
+          python3 tools/patch_stackchan_boot_trace.py "$(arduino-cli config get directories.user)/libraries"
+          python3 tools/patch_stackchan_boot_trace.py "$(arduino-cli config get directories.user)/libraries" --check
+          python3 tools/patch_stackchan_m5gfx.py "$(arduino-cli config get directories.user)/libraries/M5GFX" --check
+          arduino-cli lib install "U8g2@$U8G2_VERSION"
+          # StackChan uses the upstream Arduino 4 compatibility fix; keep Waveshare on its released dependency.
+          GFX_DIR="$(arduino-cli config get directories.user)/libraries/Arduino_GFX"
+          mkdir -p "$(dirname "$GFX_DIR")"
+          git init "$GFX_DIR"
+          git -C "$GFX_DIR" remote add origin https://github.com/moononournation/Arduino_GFX.git
+          git -C "$GFX_DIR" fetch --depth 1 origin "$STACKCHAN_GFX_COMMIT"
+          git -C "$GFX_DIR" checkout --detach FETCH_HEAD
+          test "$(git -C "$GFX_DIR" rev-parse HEAD)" = "$STACKCHAN_GFX_COMMIT"
+          arduino-cli lib list
+      - run: bash tools/build_k151_precious.sh .deps/precious precious-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: K151-Precious-v1.63-app-NOT-FOR-FLASH
+          path: precious-output/
+          if-no-files-found: error
+
+      - uses: actions/checkout@v4
+        with:
+          repository: emscripten-core/emsdk
+          ref: 4.0.20
+          path: .deps/emsdk
+          persist-credentials: false
+      - name: Build the same game as an offline, no-device preview
+        run: |
+          .deps/emsdk/emsdk install 4.0.20
+          .deps/emsdk/emsdk activate 4.0.20
+          source .deps/emsdk/emsdk_env.sh
+          mkdir preview
+          python3 boards/stackchan/precious/build_preview.py .deps/precious .deps/u8g2 "$(arduino-cli config get directories.user)/libraries/U8g2" preview/TamaPoke-Precious-K151.html
+          cp boards/stackchan/precious/FEATURES.md boards/stackchan/precious/UNIFONT-OFL.txt THIRD_PARTY_NOTICES.md .deps/precious/LICENSE .deps/precious/CREDITS.md preview/
+          python3 -m pip install playwright==1.58.0
+          CHROME_BIN=$(which google-chrome) python3 boards/stackchan/precious/test_browser.py preview/TamaPoke-Precious-K151.html preview/screens
+          CHROME_BIN=$(which google-chrome) python3 boards/stackchan/precious/test_readability.py preview/TamaPoke-Precious-K151.html preview/screens/readability
+          (cd preview && sha256sum TamaPoke-Precious-K151.html > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: K151-Precious-play-offline-in-browser
+          path: preview/
+          if-no-files-found: error

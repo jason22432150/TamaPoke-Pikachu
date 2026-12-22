@@ -1,0 +1,36 @@
+#include <pe_prefs.h>
+#include <pe_creature.h>
+#include "pet.h"
+#include "sdmon.h"
+#include "dex.h"
+#include <FS.h>
+#include <cassert>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+namespace fs=std::filesystem;
+int main(int argc,char**argv){
+ assert(argc==2);fs::path card=argv[1];mockSdRoot(argv[1]);
+ assert(sdBegin() && peOpenStore());
+ PePrefs kv;assert(!kv.begin("tamapoke"));assert(kv.putUInt("hp",1)==0);
+ assert(kv.begin("pe-k151"));assert(!kv.putUInt("../outside",42));
+ assert(kv.putUInt("sample",73)==4);assert(kv.putUInt("sample",92)==4);
+ fs::remove(card/"pe/kv/sample");assert(kv.getUInt("sample")==73); // interrupted replacement
+ assert(kv.putUInt("sample",19)==4);kv.end();assert(kv.begin("pe-k151",true));
+ assert(!kv.putUInt("sample",72));assert(kv.getUInt("sample")==19);
+ Pet a;a.begin();assert(a.awaitingStarter());a.chooseStarter(25);
+ assert(!a.awaitingStarter());a.eggTap();a.eggTap();a.eggTap();assert(a.speciesId==25);
+ Pet b;b.begin();assert(!b.awaitingStarter() && b.speciesId==25);
+ setLang(LANG_ZH_TW);assert(!strcmp(dexName(25),"皮卡丘"));for(int i=0;i<STR_COUNT;i++)assert(T((StrId)i)!=nullptr);
+ assert(T(S_CHOOSE_STARTER)[0] && medalName(0)[0] && typeName(1)[0]);
+ assert(DEX_REGIONS==9&&DEX_COUNT==1025);
+ for(int dex:{1,25,26,151,385,898,1025}){
+   PmdMon m;assert(m.load(dex));assert(m.has(PMD_IDLE)&&m.has(PMD_ATTACK));
+   if(dex!=25&&dex!=26){assert(m.acts[PMD_IDLE].frames==2&&m.acts[PMD_IDLE].inkArea>25);}
+   m.unload();
+ }
+ PmdMon mega;assert(mega.loadMega(0,true));mega.unload();assert(mega.loadForm(0));mega.unload();
+ fs::create_directories(card/"pe/save");
+ fs::remove(card/"pe/kv/init");fs::remove(card/"pe/kv/init.b");assert(!peOpenStore());
+ std::cout<<"PASS: real staged Pet, 9 regions, 1025 IDs, parser/animated assets, starter and persisted choice; legacy files, namespace and interrupted write protected.\n";
+}
